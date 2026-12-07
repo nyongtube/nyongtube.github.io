@@ -79,6 +79,19 @@
     padding:11px 20px;border-radius:999px;font-size:.86rem;font-weight:600;opacity:0;pointer-events:none;
     transition:opacity .2s,transform .2s;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.2);}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0);} .toast.err{background:var(--accent-deep);}
+  .cand{background:#FFF9F2;border:1.5px dashed #E3C9AC;border-radius:var(--radius);margin-bottom:14px;overflow:hidden;}
+  .cand-head{display:flex;align-items:center;gap:10px;padding:14px 15px;cursor:pointer;user-select:none;}
+  .cand-head .ic{font-size:1.05rem;}
+  .cand-head .ct{flex:1;font-weight:700;font-size:.95rem;}
+  .cand-head .badge{background:#B49A80;}
+  .cand.open .cand-head .chev{transform:rotate(180deg);}
+  .cand-body{display:none;padding:0 10px 10px;}
+  .cand.open .cand-body{display:block;}
+  .cand-body .card{margin-bottom:7px;}
+  .cand-body .head{padding:11px 13px;}
+  .cand-body .num{color:#B49A80;}
+  .cand-body .card.empty .head{cursor:default;}
+  .cand-body .card.empty .chev{display:none;}
   .hint{color:var(--muted);font-size:.72rem;text-align:center;padding:6px 20px 0;}
 </style>
 </head>
@@ -128,6 +141,8 @@ function statusClass(s){
 const listEl = document.getElementById("list");
 const toastEl = document.getElementById("toast");
 let toastTimer, ROWS = [], HEADERS = [], GROUPS = [], CLIPTEXTS = [], HAS_STATUS = false;
+let MAIN_N = 0;   // GROUPS[0..MAIN_N) = 표 안(일정), 그 뒤 = 표 밖(제작 후보)
+let candOpen = false;
 
 document.getElementById("q").placeholder = "캡션 검색…";
 
@@ -162,7 +177,7 @@ function buildGroups(){
   HAS_STATUS = !!statusCol;
   const itemCols = HEADERS.filter(h => h && h !== statusCol && h !== titleCol);
   ROWS.forEach(r => {                                   // 한 행 = 한 카드 (제목 같아도 합치지 않음)
-    const grp = { title: (r[titleCol]||"").trim() || "(제목없음)", status: "", items: [] };
+    const grp = { title: (r[titleCol]||"").trim() || "(제목없음)", status: "", items: [], cand: !!r.__cand };
     if (statusCol && (r[statusCol]||"").trim()) grp.status = r[statusCol].trim();
     itemCols.forEach(col => {
       const raw = r[col] || "";
@@ -175,6 +190,7 @@ function buildGroups(){
     });
     GROUPS.push(grp);
   });
+  MAIN_N = GROUPS.filter(x => !x.cand).length;
 }
 
 // ── 렌더링 ────────────────────────────────────────────────
@@ -194,7 +210,8 @@ const CHEV = `<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill=
 function buildCard(g){
   const grp = GROUPS[g];
   const card = document.createElement("div");
-  card.className = "card" + (curFilter ? " open" : "");
+  const empty = !grp.items.length;
+  card.className = "card" + (curFilter && !empty ? " open" : "") + (empty ? " empty" : "");
   let btns = "";
   grp.items.forEach(it => {
     const text = CLIPTEXTS[it.ct] || "";
@@ -213,13 +230,29 @@ function buildCard(g){
   }
   card.innerHTML = `
     <div class="head">
-      <span class="num">${String(g+1).padStart(2,'0')}</span>
+      <span class="num">${String(grp.cand ? g-MAIN_N+1 : g+1).padStart(2,'0')}</span>
       <span class="names"><span class="nm">${escapeHtml(grp.title)}</span></span>
       ${badge}${CHEV}
     </div>
     <div class="body">${btns}</div>`;
-  card.querySelector(".head").addEventListener("click", () => { card.classList.toggle("open"); markMore(card); });
+  if (!empty) card.querySelector(".head").addEventListener("click", () => { card.classList.toggle("open"); markMore(card); });
   return card;
+}
+
+// ── 표 밖(첫 빈 줄 아래) 행 = 「제작 후보」 아코디언, 기본 접힘 ──
+function buildCand(idxs){
+  const box = document.createElement("div");
+  box.className = "cand" + ((candOpen || curFilter) ? " open" : "");
+  box.innerHTML = `<div class="cand-head"><span class="ic">🗂️</span><span class="ct">제작 후보</span>
+    <span class="badge">${idxs.length}${curFilter ? "개 일치" : "개"}</span>${CHEV}</div><div class="cand-body"></div>`;
+  const body = box.querySelector(".cand-body");
+  idxs.forEach(g => body.appendChild(buildCard(g)));
+  box.querySelector(".cand-head").addEventListener("click", () => {
+    box.classList.toggle("open");
+    if (!curFilter) candOpen = box.classList.contains("open");
+    markMore(box);
+  });
+  return box;
 }
 
 function renderChunk(){
@@ -258,8 +291,12 @@ function applyFilter(filter=""){
       it.label.toLowerCase().includes(curFilter) || (CLIPTEXTS[it.ct]||"").toLowerCase().includes(curFilter));
     if (!curFilter || inTitle || inItems) idxs.push(g);
   }
-  view = CH.newest ? idxs.reverse() : idxs;
+  const mainIdx = idxs.filter(g => !GROUPS[g].cand);
+  const candIdx = idxs.filter(g => GROUPS[g].cand);   // 후보는 시트 순서 그대로
+  view = CH.newest ? mainIdx.reverse() : mainIdx;
   listEl.innerHTML = ""; rendered = 0;
+  if (candIdx.length) listEl.appendChild(buildCand(candIdx));
+  if (!view.length && candIdx.length){ sentinel.style.display = "none"; sentinel.innerHTML = ""; return; }
   if (!view.length){
     sentinel.style.display = "none"; sentinel.innerHTML = "";
     listEl.innerHTML = `<div class="state">${curFilter ? "검색 결과가 없어요." : "아직 내용이 없어요."}</div>`;
@@ -307,11 +344,19 @@ document.getElementById("q").addEventListener("input", (e) => {
 fetch(CH.csv + "?v=" + Date.now())
   .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
   .then(text => {
-    const grid = parseCSV(text).filter(row => row.some(c => (c||"").trim() !== ""));
-    HEADERS = (grid.shift() || []).map(h => (h||"").trim());
-    ROWS = grid.map(cols => { const o = {}; HEADERS.forEach((h,idx)=> o[h] = cols[idx] || ""); return o; });
+    const all = parseCSV(text);
+    const isBlank = row => !row.some(c => (c||"").trim() !== "");
+    while (all.length && isBlank(all[0])) all.shift();
+    HEADERS = (all.shift() || []).map(h => (h||"").trim());
+    // 표 안 = 첫 빈 줄 위, 표 밖 = 첫 빈 줄 아래(제작 후보)
+    let outside = false; const grid = [];
+    all.forEach(row => {
+      if (isBlank(row)){ if (grid.length) outside = true; return; }
+      grid.push({ cols: row, cand: outside });
+    });
+    ROWS = grid.map(({cols, cand}) => { const o = {}; HEADERS.forEach((h,idx)=> o[h] = cols[idx] || ""); o.__cand = cand; return o; });
     buildGroups();
-    document.getElementById("sub").textContent = GROUPS.length + "편";
+    document.getElementById("sub").textContent = MAIN_N + "편";
     applyFilter("");
   })
   .catch(err => {
