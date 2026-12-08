@@ -20,10 +20,19 @@ jobs:
       - name: Pull Google Sheets tabs → CSV
         run: |
           curl -sL "https://docs.google.com/spreadsheets/d/e/2PACX-1vRKK3_XAfJ24uqqiCOTKO2rrsS7GnjXmq6zuL6pZj9NAB0MM8DiIH4aCcySZ6U9Ihh0cmTmZZ8IOiee/pub?gid=1439007533&single=true&output=csv" -o first.csv
+          curl -sL "https://docs.google.com/spreadsheets/d/e/2PACX-1vRKK3_XAfJ24uqqiCOTKO2rrsS7GnjXmq6zuL6pZj9NAB0MM8DiIH4aCcySZ6U9Ihh0cmTmZZ8IOiee/pub?gid=256151237&single=true&output=csv" -o human.csv
+          curl -sL "https://docs.google.com/spreadsheets/d/e/2PACX-1vRKK3_XAfJ24uqqiCOTKO2rrsS7GnjXmq6zuL6pZj9NAB0MM8DiIH4aCcySZ6U9Ihh0cmTmZZ8IOiee/pub?gid=47781548&single=true&output=csv" -o iljal.csv
 
       - name: Sanity check (must look like CSV, not an error page)
         run: |
-          for f in first.csv second.csv third.csv fourth.csv; do
+          # 새 탭(휴먼·일잘)이 아직 웹 게시 전이면 경고만 하고 기존 파일 유지
+          for f in human.csv iljal.csv; do
+            if head -c 1 "$f" | grep -q '<'; then
+              echo "::warning::$f 탭이 웹에 게시되지 않았어요. 기존 파일을 유지합니다."
+              git checkout -- "$f"
+            fi
+          done
+          for f in first.csv second.csv third.csv fourth.csv human.csv iljal.csv; do
             head -c 1 "$f" | grep -q '<' && { echo "::error::$f looks like HTML, not CSV. Check the sheet is published."; exit 1; } || true
             echo "$f: $(wc -c < "$f") bytes"
           done
@@ -32,7 +41,7 @@ jobs:
         run: |
           git config user.name "caption-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add first.csv second.csv third.csv fourth.csv
+          git add first.csv second.csv third.csv fourth.csv human.csv iljal.csv
           if git diff --staged --quiet; then
             echo "변경 없음 — 커밋 건너뜀"
           else
