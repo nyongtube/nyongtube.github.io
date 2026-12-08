@@ -92,18 +92,24 @@
   .cand-body .num{color:#B49A80;}
   .cand-body .card.empty .head{cursor:default;}
   .cand-body .card.empty .chev{display:none;}
+  .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{flex-shrink:0;border:1.5px solid var(--line);background:var(--card);color:var(--muted);
+    font:inherit;font-size:.86rem;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer;transition:all .15s;}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 0 var(--accent-deep);}
   .hint{color:var(--muted);font-size:.72rem;text-align:center;padding:6px 20px 0;}
 </style>
 </head>
 <body>
   <header class="hero">
     <div class="row">
-      <span class="dot">📋</span>
-      <h1>Ginger &amp; Pepper</h1>
+      <span class="dot">🐱</span>
+      <h1 id="ttl">Ginger &amp; Pepper</h1>
       <p class="cnt" id="sub">불러오는 중…</p>
     </div>
   </header>
   <div class="top">
+    <nav class="tabs" id="tabs"></nav>
     <div class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
       <input id="q" type="text" placeholder="검색…" autocomplete="off">
@@ -122,7 +128,13 @@
 //       - 알려진 플랫폼 칸(TikTok 등)은 칸 전체가 내용, 버튼 이름 = 플랫폼
 //       - 그 밖의 칸은 "첫 줄 = 버튼 이름, 아래 = 복사 내용" (프롬프트용)
 //   · 같은 제목을 여러 행에 쓰면 한 카드로 합쳐짐 (세로 확장)
-const CH = { name:"Ginger & Pepper Caption Hub", csv:"first.csv", newest:true };
+// 채널(탭) 목록 — 탭을 더 늘리려면 여기에 한 줄 추가 + 같은 이름의 CSV 업로드
+const CHANNELS = [
+  { id:"ginger", tab:"셰프진저",     title:"Ginger & Pepper", icon:"🐱", csv:"first.csv", newest:true },
+  { id:"human",  tab:"휴먼탐구소",   title:"휴먼탐구소",      icon:"🔍", csv:"human.csv", newest:true },
+  { id:"iljal",  tab:"일잘러레시피", title:"일잘러레시피",    icon:"🖱️", csv:"iljal.csv", newest:true },
+];
+let CH = CHANNELS[0];
 // 알려진 플랫폼 칸 → 버튼 이름/색. (칸 전체가 복사 내용)
 const PLATMAP = {
   "TikTok":              { label:"TikTok",       cls:"t-tiktok" },
@@ -340,10 +352,37 @@ document.getElementById("q").addEventListener("input", (e) => {
   debTimer = setTimeout(() => applyFilter(v), 150);
 });
 
+// ── 탭 ─────────────────────────────────────────────────────
+const tabsEl = document.getElementById("tabs");
+CHANNELS.forEach(c => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "tab"; b.dataset.id = c.id; b.textContent = c.tab;
+  b.addEventListener("click", () => { if (c.id !== CH.id) location.hash = c.id; });
+  tabsEl.appendChild(b);
+});
+function pickFromHash(){
+  const id = location.hash.replace("#","");
+  return CHANNELS.find(c => c.id === id) || CHANNELS[0];
+}
+window.addEventListener("hashchange", () => loadChannel(pickFromHash()));
+
 // ── CSV 로드 ───────────────────────────────────────────────
+let loadSeq = 0;
+function loadChannel(c){
+  CH = c; const seq = ++loadSeq;
+  tabsEl.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.id === c.id));
+  document.getElementById("ttl").textContent = c.title;
+  document.querySelector(".hero .dot").textContent = c.icon;
+  document.title = c.title + " Caption Hub";
+  document.getElementById("q").value = "";
+  ROWS = []; HEADERS = []; GROUPS = []; CLIPTEXTS = []; MAIN_N = 0; candOpen = false;
+  view = []; rendered = 0; sentinel.style.display = "none"; sentinel.innerHTML = "";
+  document.getElementById("sub").textContent = "불러오는 중…";
+  listEl.innerHTML = `<div class="state">불러오는 중…</div>`;
 fetch(CH.csv + "?v=" + Date.now())
   .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
   .then(text => {
+    if (seq !== loadSeq) return;
     const all = parseCSV(text);
     const isBlank = row => !row.some(c => (c||"").trim() !== "");
     while (all.length && isBlank(all[0])) all.shift();
@@ -360,10 +399,16 @@ fetch(CH.csv + "?v=" + Date.now())
     applyFilter("");
   })
   .catch(err => {
+    if (seq !== loadSeq) return;
     sentinel.style.display = "none";
-    listEl.innerHTML = `<div class="state">CSV를 불러오지 못했어요 (${escapeHtml(String(err.message||err))}).<br>깃허브에 올린 뒤 열면 정상 작동해요.</div>`;
+    const msg = String(err.message||err) === "404"
+      ? `아직 캡션이 없어요.<br><b>${escapeHtml(CH.csv)}</b> 파일을 올리면 여기 표시돼요.`
+      : `CSV를 불러오지 못했어요 (${escapeHtml(String(err.message||err))}).<br>깃허브에 올린 뒤 열면 정상 작동해요.`;
+    listEl.innerHTML = `<div class="state">${msg}</div>`;
     document.getElementById("sub").textContent = "";
   });
+}
+loadChannel(pickFromHash());
 </script>
 </body>
 </html>
