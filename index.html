@@ -143,8 +143,8 @@ const PLATMAP = {
   "YouTube Title":       { label:"YouTube 제목", cls:"t-ytt" },
   "YouTube Description": { label:"YouTube 설명", cls:"t-ytd" },
 };
-const STATUS_RE = /^(비고|상태)$/;          // 이 칸 = 상태 뱃지 (위치 무관)
-const TITLE_RE  = /^(주제|요리\/주제|편|제목)$/; // 이 칸 = 카드 제목 (위치 무관)
+const STATUS_RE = /^(비고|상태|날짜)$/;          // 이 칸 = 상태 뱃지 (위치 무관)
+const TITLE_RE  = /^(주제|요리\/주제|편|편명|제목)$/; // 이 칸 = 카드 제목 (위치 무관)
 
 // 상태값 → 뱃지 색
 function statusClass(s){
