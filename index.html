@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="robots" content="noindex">
-<title>캡션 허브</title>
+<title>Caption Hub</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiNGMjkxM0QiLz4KICA8cmVjdCB4PSIxNiIgeT0iMTQiIHdpZHRoPSIzMiIgaGVpZ2h0PSIzOCIgcng9IjUiIGZpbGw9IiNGRkY2RUMiLz4KICA8cmVjdCB4PSIyNCIgeT0iMTEiIHdpZHRoPSIxNiIgaGVpZ2h0PSI5IiByeD0iMy41IiBmaWxsPSIjQzk3NjJFIi8+CiAgPHJlY3QgeD0iMjcuNSIgeT0iOC41IiB3aWR0aD0iOSIgaGVpZ2h0PSI2IiByeD0iMyIgZmlsbD0iI0ZCRDlCMCIvPgogIDxnIHN0cm9rZT0iI0YyOTEzRCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPGxpbmUgeDE9IjIzIiB5MT0iMjkiIHgyPSI0MSIgeTI9IjI5Ii8+CiAgICA8bGluZSB4MT0iMjMiIHkxPSIzNiIgeDI9IjQxIiB5Mj0iMzYiLz4KICAgIDxsaW5lIHgxPSIyMyIgeTE9IjQzIiB4Mj0iMzQiIHkyPSI0MyIvPgogIDwvZz4KPC9zdmc+Cg==">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -92,10 +92,11 @@
   .cand-body .num{color:#B49A80;}
   .cand-body .card.empty .head{cursor:default;}
   .cand-body .card.empty .chev{display:none;}
-  .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px;}
+  .tabs{display:flex;gap:6px;padding:2px 0 4px;margin-bottom:8px;}
   .tabs::-webkit-scrollbar{display:none;}
-  .tab{flex-shrink:0;border:1.5px solid var(--line);background:var(--card);color:var(--muted);
-    font:inherit;font-size:.86rem;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer;transition:all .15s;}
+  .tab{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    border:1.5px solid var(--line);background:var(--card);color:var(--muted);
+    font:inherit;font-size:clamp(.74rem,3.6vw,.86rem);font-weight:700;padding:8px 6px;border-radius:999px;cursor:pointer;transition:all .15s;}
   .tab.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 0 var(--accent-deep);}
   .hint{color:var(--muted);font-size:.72rem;text-align:center;padding:6px 20px 0;}
 </style>
@@ -104,7 +105,7 @@
   <header class="hero">
     <div class="row">
       <span class="dot">🐱</span>
-      <h1 id="ttl">캡션 허브</h1>
+      <h1 id="ttl">Caption Hub</h1>
       <p class="cnt" id="sub">불러오는 중…</p>
     </div>
   </header>
@@ -372,7 +373,7 @@ function loadChannel(c){
   CH = c; const seq = ++loadSeq;
   tabsEl.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.id === c.id));
   document.querySelector(".hero .dot").textContent = c.icon;
-  document.title = "캡션 허브 · " + c.tab;
+  document.title = "Caption Hub · " + c.tab;
   document.getElementById("q").value = "";
   ROWS = []; HEADERS = []; GROUPS = []; CLIPTEXTS = []; MAIN_N = 0; candOpen = false;
   view = []; rendered = 0; sentinel.style.display = "none"; sentinel.innerHTML = "";
