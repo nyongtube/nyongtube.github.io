@@ -305,9 +305,17 @@ function applyFilter(filter=""){
       it.label.toLowerCase().includes(curFilter) || (CLIPTEXTS[it.ct]||"").toLowerCase().includes(curFilter));
     if (!curFilter || inTitle || inItems) idxs.push(g);
   }
-  const mainIdx = idxs.filter(g => !GROUPS[g].cand);
-  const candIdx = idxs.filter(g => GROUPS[g].cand);   // 후보는 시트 순서 그대로
-  view = CH.newest ? mainIdx.reverse() : mainIdx;
+  let mainIdx = idxs.filter(g => !GROUPS[g].cand);
+  let candIdx = idxs.filter(g => GROUPS[g].cand);   // 후보는 시트 순서 그대로
+  // 업로드 안 된 편(날짜 가까운 순 = 시트 순서) 위, 업로드된 편(최근 것 위) 아래
+  // 날짜 칸이 빈 표 안 행은 「제작 후보」 맨 위로
+  if (CH.newest && HAS_STATUS){
+    const isUp = g => /업로드/.test(GROUPS[g].status);
+    const noDate = mainIdx.filter(g => !GROUPS[g].status);
+    candIdx = noDate.concat(candIdx);
+    mainIdx = mainIdx.filter(g => GROUPS[g].status);
+    view = mainIdx.filter(g => !isUp(g)).concat(mainIdx.filter(isUp).reverse());
+  } else view = CH.newest ? mainIdx.reverse() : mainIdx;
   listEl.innerHTML = ""; rendered = 0;
   if (candIdx.length) listEl.appendChild(buildCand(candIdx));
   if (!view.length && candIdx.length){ sentinel.style.display = "none"; sentinel.innerHTML = ""; return; }
